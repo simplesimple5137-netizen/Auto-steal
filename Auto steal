@@ -1,0 +1,99 @@
+-- LocalScript (StarterPlayerScripts)
+
+--------------- DRAGGABLE BUTTON ---------------
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+local RunService = game:GetService("RunService")
+
+-- Create ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Create draggable button
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 120, 0, 40)
+button.Position = UDim2.new(0.5, -60, 0.8, 0)
+button.BackgroundColor3 = Color3.fromRGB(255, 50, 200)
+button.Text = "Instant Steal"
+button.TextScaled = true
+button.Font = Enum.Font.GothamBold
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.Parent = gui
+
+-- drag logic
+local dragging = false
+local dragStart, startPos
+
+button.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = button.Position
+    end
+end)
+
+button.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        button.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+
+--------------- COSMETIC INSTANT STEAL EFFECT ---------------
+
+local function makeOrb(pos)
+    local orb = Instance.new("Part")
+    orb.Shape = Enum.PartType.Ball
+    orb.Size = Vector3.new(0.8, 0.8, 0.8)
+    orb.Material = Enum.Material.Neon
+    orb.Color = Color3.fromRGB(255, 0, 200)
+    orb.Anchored = true
+    orb.CanCollide = false
+    orb.CFrame = CFrame.new(pos)
+    orb.Parent = workspace
+    return orb
+end
+
+local function flyToPlayer(orb)
+    local char = player.Character
+    if not char then return end
+
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+
+    local startPos = orb.Position
+    local endPos = head.Position
+    local duration = 0.4
+    local startTime = tick()
+
+    local connection
+    connection = RunService.RenderStepped:Connect(function()
+        local t = (tick() - startTime) / duration
+        if t >= 1 then
+            orb:Destroy()
+            connection:Disconnect()
+        else
+            orb.Position = startPos:Lerp(endPos, t)
+        end
+    end)
+end
+
+button.MouseButton1Click:Connect(function()
+    local pos = head and head.Position or player.Character.PrimaryPart.Position
+    local orb = makeOrb(pos + Vector3.new(0, 3, 0))
+    flyToPlayer(orb)
+end)
